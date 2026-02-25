@@ -1,6 +1,6 @@
 # 🎬 RepoToViralVideo
 
-> Turn any GitHub repository into a viral promo video in just one-click.
+> Turn any GitHub repository into a viral promo video in just one click.
 
 **RepoToViralVideo** analyzes any GitHub repository and generates a short, high-energy promo video designed to go viral on X/LinkedIn with AI voiceover, kinetic typography, animated stats, and background music.
 
@@ -8,7 +8,7 @@
   <img src="app_demo.png" width="100%" alt="RepoToViralVideo">
 </p>
 
-> ⚡ **Powered by Gemini 3.1 Pro (`gemini-3.1-pro-preview`)** — Google's latest model for deep repo analysis, feature extraction, and engaging script generation.
+> ⚡ **Dual AI Support:** Choose between **Gemini 3.1 Pro** (Google) or **Qwen-Max** (Alibaba) for analysis + **Gemini TTS** or **Edge TTS** (free) for voiceover.
 
 No video editing skills needed. Just point it at a repo and get a ready-to-share video.
 
@@ -16,15 +16,18 @@ No video editing skills needed. Just point it at a repo and get a ready-to-share
 
 ## ✨ Features
 
+- 🤖 **Dual AI Providers:** Switch between Gemini (Google) or Qwen (Alibaba) for repo analysis
 - 🔥 **Kinetic Typography:** Words slam in from all directions with spring physics
-- 📊 **Animated Counters:** Star counts and fork counts animate from 0 to their final number
-- 🎤 **AI Voiceover:** Gemini TTS or Qwen TTS generates natural, conversational narration
-- 🎵 **Background Music:** 4 bundled royalty-free tracks (chill, upbeat, tech, hype) or use your own
+- 📊 **Animated Counters:** Star counts and fork counts animate from 0 to final number
+- 🎤 **AI Voiceover:** Natural, conversational narration with tone guidance
+- 🎵 **Background Music:** 4 bundled royalty-free tracks (chill, upbeat, tech, hype)
 - ⚡ **Fast Cuts:** Slide transitions between scenes, nothing stays static
-- 🧠 **Smart Analysis:** Gemini 3.1 Pro or Qwen-Max reads the repo page directly and extracts impressive stats
-- 🎯 **Adaptive Scenes:** Automatically selects different video styles based on repo maturity (4–6 scenes)
-- 🖥️ **Web UI:** Modern frontend to generate videos right from your browser
-- 🤖 **Dual AI Support:** Choose between **Gemini** (Google) or **Qwen** (Alibaba) for analysis
+- 🧠 **Smart Analysis:** AI extracts impressive stats, features, and selling points
+- 🎯 **Adaptive Scenes:** Auto-selects video style based on repo maturity (4–6 scenes)
+- 🖥️ **Web UI:** Modern frontend to generate videos from your browser
+- 🐳 **Docker Ready:** One-command deployment with Docker Compose
+- 🧪 **Tested:** Comprehensive test suite with pytest
+- 🚀 **CI/CD:** GitHub Actions for automated testing and builds
 
 ---
 
@@ -36,87 +39,94 @@ Here's a viral video generated for [awesome-llm-apps](https://github.com/Shubham
 
 ---
 
-## 🚀 Getting Started
+## 🚀 Quick Start
 
-### Prerequisites
+### 1-Minute Setup
 
-- **Python 3.10+**
-- **Node.js 18+**
-- **FFmpeg:** `brew install ffmpeg` on macOS or `apt install ffmpeg` on Ubuntu
-- **Gemini API key:** Get your API from [Vertex AI Studio](https://vertexai.google.com) or [Google AI Studio](https://aistudio.google.com).
-
-### Installation
-
-**Option 1: Quick Install (Make)**
 ```bash
-# Install all dependencies with one command
-make install-all
-```
-
-**Option 2: Manual Install**
-```bash
-# 1. Clone the repo
+# Clone the repo
 git clone https://github.com/Shubhamsaboo/repotovideo.git
 cd repotovideo
 
-# 2. Install all dependencies (Python + Node)
-npm run install:all
+# Install all dependencies
+make install-all
 
-# 3. Set your Gemini API key
+# Set your API key (Gemini or Qwen)
 export GEMINI_API_KEY="your-key-here"
+# OR
+export DASHSCOPE_API_KEY="your-key-here"
+
+# Generate your first video!
+python generate.py https://github.com/langchain-ai/langchain
 ```
 
-**Option 3: Docker**
+---
+
+## 📋 Prerequisites
+
+| Requirement | Version | Install |
+|-------------|---------|---------|
+| Python | 3.10+ | [python.org](https://python.org) |
+| Node.js | 18+ | [nodejs.org](https://nodejs.org) |
+| FFmpeg | Latest | `brew install ffmpeg` (macOS) / `apt install ffmpeg` (Ubuntu) |
+
+### API Keys (Choose One)
+
+| Provider | Get Key | Cost |
+|----------|---------|------|
+| **Gemini** | [Google AI Studio](https://aistudio.google.com/apikey) | ~$0.05/video |
+| **Qwen** | [DashScope Console](https://dashscope.console.aliyun.com/) | ~$0.03/video + Free TTS |
+
+---
+
+## 💻 Usage
+
+### CLI (Command Line)
+
+**Generate with Gemini (default):**
 ```bash
-# Copy environment template
-cp .env.example .env
-
-# Edit .env and add your GEMINI_API_KEY
-
-# Build and run with Docker Compose
-docker-compose up -d
+python generate.py https://github.com/user/repo
 ```
 
-### Generate a Video (CLI)
-
-**Using Gemini (default):**
+**Generate with Qwen:**
 ```bash
-python generate.py https://github.com/user/cool-repo
+python generate.py https://github.com/user/repo --provider qwen
 ```
 
-**Using Qwen:**
+**Customize options:**
 ```bash
-python generate.py https://github.com/user/cool-repo --provider qwen
+python generate.py https://github.com/user/repo \
+  --provider gemini \
+  --music hype \
+  --voice Puck \
+  --music-volume 0.25
 ```
 
-**Customize with flags:**
+**Available options:**
+| Flag | Values | Default |
+|------|--------|---------|
+| `--provider` | `gemini`, `qwen` | `gemini` |
+| `--music` | `tech`, `hype`, `chill`, `upbeat` | `tech` |
+| `--voice` (Gemini) | `Puck`, `Kore`, `Aoede`, `Charon` | `Puck` |
+| `--voice` (Qwen) | `energetic`, `warm`, `confident`, `deep`, `friendly` | `energetic` |
+| `--music-volume` | `0.0` – `1.0` | `0.22` |
+| `--output` | Custom filename | `viral-<repo>.mp4` |
+| `--skip-render` | Flag only | — |
+
+### Web UI
+
+**Option 1: Using Make**
 ```bash
-python generate.py https://github.com/user/repo --provider gemini --music hype --voice Puck
-python generate.py https://github.com/user/repo --provider qwen --music chill --voice warm
-```
-
-**Music moods:** `tech` (default), `hype`, `chill`, `upbeat`
-
-**Voices:**
-- **Gemini:** `Puck` (energetic), `Kore` (confident), `Aoede` (warm), `Charon` (deep)
-- **Qwen:** `energetic`, `warm`, `confident`, `deep`, `friendly`
-
-### Run the Web UI
-
-**Option 1: Using Make (Recommended)**
-```bash
-# Start both servers with one command
 make dev
 ```
 
 **Option 2: Manual**
 ```bash
-# Terminal 1 — Start the API server (from project root)
-cd apps/api
-python3 server.py
+# Terminal 1 — API server
+cd apps/api && python3 server.py
 
-# Terminal 2 — Start the web frontend (from project root)
-npm run dev:web
+# Terminal 2 — Web frontend
+cd apps/web && npm run dev
 ```
 
 **Option 3: Docker**
@@ -124,19 +134,44 @@ npm run dev:web
 docker-compose up -d
 ```
 
-Open [http://localhost:3000](http://localhost:3000), enter your Gemini API key and a GitHub URL, pick your music and voice, and hit Generate. The API runs on port 8000 and the frontend on port 3000.
+Open [http://localhost:3000](http://localhost:3000) and:
+1. Select AI provider (💎 Gemini or 🤖 Qwen)
+2. Enter your API key
+3. Paste GitHub URL
+4. Choose music and voice
+5. Click **Generate Viral Video**
 
 ---
 
 ## 🏗️ How It Works
 
-The pipeline runs in **3 steps**:
+```
+┌─────────────────┐     ┌──────────────────┐     ┌─────────────────┐
+│   AI Analysis   │────▶│  Voiceover (TTS) │────▶│  Video Render   │
+│  (Gemini/Qwen)  │     │  (Gemini/Edge)   │     │    (Remotion)   │
+└─────────────────┘     └──────────────────┘     └─────────────────┘
+       15-20s                   10-15s                  30-60s
+```
 
-1. **AI Analysis & Script:** Gemini 3.1 Pro reads the repo page directly (via URL context), extracts stars, forks, features, and tech stack, then writes a punchy Fireship-style voiceover script with scene selection
-2. **Generate Voiceover:** Gemini 2.5 Pro TTS creates natural narration with per-scene tone guidance ("say this with building excitement")
-3. **Render Video:** Remotion renders dynamic React components into a 1080p MP4 with spring animations, transitions, and background music
+### Step-by-Step Pipeline
 
-The AI adapts the video based on repo maturity:
+1. **AI Analysis & Script** (15-20s)
+   - Reads GitHub repo page directly
+   - Extracts stars, forks, features, tech stack
+   - Writes punchy Fireship-style voiceover script
+   - Selects appropriate scenes based on repo maturity
+
+2. **Generate Voiceover** (10-15s)
+   - Creates natural narration with tone guidance
+   - Per-scene voice direction (excitement, confidence, etc.)
+   - Outputs MP3 files for each scene
+
+3. **Render Video** (30-60s)
+   - Remotion renders React components to 1080p MP4
+   - Spring animations, slide transitions
+   - Background music mixed at configurable volume
+
+### Adaptive Scene Selection
 
 | Repo Size | Stars | Scenes | Hook Style |
 |-----------|-------|--------|------------|
@@ -148,14 +183,22 @@ The AI adapts the video based on repo maturity:
 
 ## 🎤 Voice Options
 
-All voices use Gemini 2.5 Pro TTS with conversational tone prompting:
+### Gemini TTS Voices
+| Voice | Style | Best For |
+|-------|-------|----------|
+| **Puck** ⭐ | Playful, energetic | Hype videos, tech demos |
+| **Kore** | Warm, confident | Professional content |
+| **Aoede** | Smooth, warm | Tutorials, explainers |
+| **Charon** | Deep, authoritative | Serious topics |
 
-| Voice | Style |
-|-------|-------|
-| **Puck** ⭐ | Playful, energetic: great for hype videos |
-| **Kore** | Warm, confident |
-| **Aoede** | Smooth, warm |
-| **Charon** | Deep, authoritative |
+### Qwen TTS Voices (Edge TTS)
+| Voice | Style | Best For |
+|-------|-------|----------|
+| **energetic** ⭐ | Upbeat, lively | Promo videos |
+| **warm** | Friendly, approachable | Community projects |
+| **confident** | Strong, authoritative | Enterprise tools |
+| **deep** | Low-pitched, serious | Advanced tech |
+| **friendly** | Casual, conversational | Open source |
 
 ---
 
@@ -163,57 +206,67 @@ All voices use Gemini 2.5 Pro TTS with conversational tone prompting:
 
 ```
 repotovideo/
-├── generate.py                  # CLI entry point
-├── Makefile                     # Common commands
-├── docker-compose.yml           # Docker Compose configuration
-├── Dockerfile.api               # API Docker image
-├── Dockerfile.web               # Web Docker image
-├── .env.example                 # Environment variables template
-├── pytest.ini                   # Pytest configuration
+├── 📄 generate.py                 # CLI entry point
+├── 📋 Makefile                    # Common commands
+├── 🐳 docker-compose.yml          # Docker orchestration
+├── 📦 Dockerfile.api              # API container
+├── 📦 Dockerfile.web              # Web container
+├── 🔧 .env.example                # Environment template
+├── 🧪 pytest.ini                  # Test configuration
+├── 📚 README.md                   # This file
+├── 📚 QWEN_GUIDE.md               # Qwen setup guide
+├── 📚 POLISH_SUMMARY.md           # Technical improvements
 ├── .github/
 │   └── workflows/
-│       └── ci.yml               # GitHub Actions CI/CD
+│       └── ci.yml                 # GitHub Actions CI/CD
 ├── tests/
-│   ├── test_analyzer.py         # Analyzer tests
-│   ├── test_tts.py              # TTS tests
-│   └── test_renderer.py         # Renderer tests
+│   ├── test_analyzer.py           # Analyzer unit tests
+│   ├── test_tts.py                # TTS unit tests
+│   └── test_renderer.py           # Renderer unit tests
 ├── apps/
-│   ├── api/                     # Python FastAPI backend
-│   │   ├── server.py               # API server (port 8000)
-│   │   ├── requirements.txt
+│   ├── api/                       # FastAPI backend
+│   │   ├── server.py              # API server (port 8000)
+│   │   ├── requirements.txt       # Python dependencies
 │   │   └── pipeline/
-│   │       ├── viral_analyzer.py    # Gemini 3.1 Pro repo analysis + URL context
-│   │       ├── viral_tts.py         # Gemini 2.5 Pro TTS voiceover
-│   │       └── viral_renderer.py    # Dynamic Remotion composition generator
-│   ├── video/                   # Remotion video renderer
+│   │       ├── viral_analyzer.py  # Gemini analysis
+│   │       ├── viral_tts.py       # Gemini TTS
+│   │       ├── qwen_analyzer.py   # Qwen analysis
+│   │       ├── qwen_tts.py        # Edge TTS
+│   │       └── viral_renderer.py  # Video composition
+│   ├── video/                     # Remotion renderer
 │   │   ├── src/
-│   │   │   ├── TutorialVideo.tsx    # Main composition (auto-generated)
-│   │   │   ├── Root.tsx             # Remotion root (auto-generated)
-│   │   │   ├── types.ts             # RepoData interface
-│   │   │   └── scenes/              # Scene components
-│   │   │       ├── HookScene.tsx    # Star counter / momentum / problem hook
-│   │   │       ├── WhatScene.tsx    # Kinetic title animation
+│   │   │   ├── TutorialVideo.tsx  # Main composition
+│   │   │   ├── Root.tsx           # Remotion root
+│   │   │   ├── types.ts           # TypeScript types
+│   │   │   └── scenes/            # Scene components
+│   │   │       ├── HookScene.tsx  # Opening hook
+│   │   │       ├── WhatScene.tsx  # What is it
 │   │   │       ├── FeaturesScene.tsx
 │   │   │       ├── TechScene.tsx
 │   │   │       ├── StatsScene.tsx
-│   │   │       └── CTAScene.tsx
-│   │   └── public/music/           # Bundled royalty-free tracks
-│   └── web/                     # Next.js frontend
-│       ├── src/app/page.tsx         # Landing page + generate UI
-│       └── public/assets/           # Visual assets + demo video
+│   │   │       └── CTAScene.tsx   # Call to action
+│   │   └── public/music/          # Background tracks
+│   └── web/                       # Next.js frontend
+│       ├── src/app/page.tsx       # Main UI
+│       └── public/assets/         # Static assets
 ```
 
 ---
 
 ## 🛠️ Tech Stack
 
-- **AI:** Gemini 3.1 Pro / Qwen-Max (analysis) + Gemini TTS / Edge TTS (voiceover)
-- **Video:** [Remotion](https://remotion.dev) (React → MP4)
-- **Backend:** FastAPI (Python)
-- **Frontend:** Next.js + Framer Motion
-- **Audio:** FFmpeg (WAV → MP3 conversion)
-- **Testing:** pytest + pytest-cov
-- **Deployment:** Docker + Docker Compose
+| Layer | Technology |
+|-------|------------|
+| **AI Analysis** | Gemini 3.1 Pro / Qwen-Max |
+| **AI Voiceover** | Gemini TTS / Edge TTS (free) |
+| **Video Engine** | Remotion 4.0 (React → MP4) |
+| **Backend** | FastAPI (Python 3.11) |
+| **Frontend** | Next.js 15 + Framer Motion |
+| **Styling** | Tailwind CSS v4 |
+| **Audio** | FFmpeg (WAV → MP3) |
+| **Testing** | pytest + pytest-cov |
+| **Deployment** | Docker + Docker Compose |
+| **CI/CD** | GitHub Actions |
 
 ---
 
@@ -223,12 +276,14 @@ repotovideo/
 # Run all tests
 make test
 
-# Run tests with coverage report
+# Run with coverage report
 make test-cov
 
 # Run linter
 make lint
 ```
+
+Coverage report generated at `htmlcov/index.html`
 
 ---
 
@@ -238,18 +293,60 @@ make lint
 # Build images
 make docker-build
 
-# Start containers
+# Start all services
 make docker-up
 
 # View logs
 make docker-logs
 
-# Stop containers
+# Stop services
 make docker-down
+
+# Rebuild from scratch
+make docker-rebuild
 ```
+
+---
+
+## 📚 Documentation
+
+| File | Description |
+|------|-------------|
+| [README.md](README.md) | Main documentation (this file) |
+| [QWEN_GUIDE.md](QWEN_GUIDE.md) | Complete Qwen setup and usage guide |
+| [POLISH_SUMMARY.md](POLISH_SUMMARY.md) | Technical improvements and architecture |
+
+---
+
+## 🤝 Contributing
+
+Contributions welcome! Please:
+
+1. Fork the repository
+2. Create a feature branch (`git checkout -b feature/amazing-feature`)
+3. Run tests (`make test`)
+4. Commit your changes (`git commit -m 'feat: add amazing feature'`)
+5. Push to the branch (`git push origin feature/amazing-feature`)
+6. Open a Pull Request
 
 ---
 
 ## 📄 License
 
-MIT - fork it, customize it, make it yours.
+MIT License — fork it, customize it, make it yours.
+
+---
+
+## 🙏 Acknowledgments
+
+- [Remotion](https://remotion.dev) for the video rendering engine
+- [Google Gemini](https://ai.google.dev) for AI analysis and TTS
+- [Alibaba Qwen](https://www.aliyun.com/product/dashscope) for alternative AI
+- [Edge TTS](https://github.com/rany2/edge-tts) for free voiceover
+- [Framer Motion](https://www.framer.com/motion/) for smooth animations
+
+---
+
+<p align="center">
+  <strong>Made with ❤️ for the open source community</strong>
+</p>
