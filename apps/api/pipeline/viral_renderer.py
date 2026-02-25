@@ -9,12 +9,20 @@ import json
 import os
 import re
 import subprocess
+import signal
 from pathlib import Path
 from dataclasses import asdict
+
+from loguru import logger
 
 
 FPS = 30
 VIDEO_DIR = Path(__file__).resolve().parent.parent.parent / "video"
+
+
+class RenderError(Exception):
+    """Custom exception for rendering-related errors."""
+    pass
 
 
 def _sanitize_js_string(s: str) -> str:
@@ -182,8 +190,8 @@ export const RemotionRoot = () => {{
     src_dir = VIDEO_DIR / "src"
     (src_dir / "TutorialVideo.tsx").write_text(tutorial_tsx)
     (src_dir / "Root.tsx").write_text(root_tsx)
-    
-    print(f"  📝 Generated composition: {len(scenes)} scenes, {total_dur:.1f}s")
+
+    logger.info(f"Generated composition: {len(scenes)} scenes, {total_dur:.1f}s")
 
 
 def get_scene_component(scene_id: str) -> str:
@@ -199,25 +207,93 @@ def get_scene_component(scene_id: str) -> str:
 
 
 def render_video(output_name: str = "viral-output.mp4", concurrency: int = 4) -> str:
-    """Render the video using Remotion CLI."""
+    """Render the video using Remotion CLI.
     
+    Args:
+        output_name: Name of the output file
+        concurrency: Number of concurrent rendering processes
+        
+    Returns:
+        Path to the rendered video
+        
+    Raises:
+        RenderError: If rendering fails
+    """
     output_path = str(VIDEO_DIR / "out" / output_name)
     
-    print(f"  🎬 Rendering video...")
-    subprocess.run(
-        ["npx", "remotion", "render", "ViralVideo", output_path,
-         f"--concurrency={concurrency}"],
-        cwd=str(VIDEO_DIR),
-        check=True,
-    )
+    # Ensure output directory exists
+    VIDEO_DIR / "out" / ".gitkeep"
+    (VIDEO_DIR / "out").mkdir(parents=True, exist_ok=True)
+
+    # Validate audio files exist before rendering
+    audio_dir = VIDEO_DIR / "public" / "audio_viral"
+    if audio_dir.exists():
+        audio_files = list(audio_dir.glob("*.mp3"))
+        if not audio_files:
+            logger.warning("No audio files found in audio_viral directory")
+    else:
+        logger.warning(f"Audio directory does not exist: {audio_dir}")
+
+    logger.info("Rendering video...")
     
-    # Cleanup chrome processes
-    subprocess.run(["pkill", "-f", "chrome-headless-shell"], capture_output=True)
+    chrome_pid = None
     
+    try:
+        result = subprocess.run(
+            ["npx", "remotion", "render", "ViralVideo", output_path,
+             f"--concurrency={concurrency}", "--log-level=error"],
+            cwd=str(VIDEO_DIR),
+            capture_output=True,
+            text=True,
+            timeout=600,  # 10 minute timeout
+        )
+        
+        if result.returncode != 0:
+            logger.error(f"Remotion render failed: {result.stderr}")
+            raise RenderError(f"Video rendering failed: {result.stderr}")
+            
+    except subprocess.TimeoutExpired:
+        logger.error("Video rendering timed out after 10 minutes")
+        raise RenderError("Video rendering timed out")
+    except FileNotFoundError:
+        logger.error("Remotion CLI not found. Run 'npm install' in apps/video")
+        raise RenderError("Remotion CLI not found")
+    finally:
+        # Cleanup chrome processes more reliably
+        _cleanup_chrome_processes()
+
+    if not os.path.exists(output_path):
+        raise RenderError("Output file was not created")
+        
     size_mb = os.path.getsize(output_path) / (1024 * 1024)
-    print(f"  ✅ Output: {output_path} ({size_mb:.1f} MB)")
-    
+    logger.info(f"Render complete: {output_path} ({size_mb:.1f} MB)")
+
     return output_path
+
+
+def _cleanup_chrome_processes():
+    """Clean up any leftover Chrome/Chromium processes."""
+    try:
+        if os.name == 'nt':  # Windows
+            subprocess.run(
+                ["taskkill", "/F", "/IM", "chrome.exe"],
+                capture_output=True
+            )
+            subprocess.run(
+                ["taskkill", "/F", "/IM", "chromium.exe"],
+                capture_output=True
+            )
+        else:  # Unix-like
+            subprocess.run(
+                ["pkill", "-f", "chrome"],
+                capture_output=True
+            )
+            subprocess.run(
+                ["pkill", "-f", "chromium"],
+                capture_output=True
+            )
+    except Exception as e:
+        logger.debug(f"Chrome cleanup: {e}")
 
 
 if __name__ == "__main__":

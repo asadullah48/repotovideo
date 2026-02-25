@@ -18,12 +18,13 @@ No video editing skills needed. Just point it at a repo and get a ready-to-share
 
 - 🔥 **Kinetic Typography:** Words slam in from all directions with spring physics
 - 📊 **Animated Counters:** Star counts and fork counts animate from 0 to their final number
-- 🎤 **AI Voiceover:** Gemini TTS generates natural, conversational narration for each scene
+- 🎤 **AI Voiceover:** Gemini TTS or Qwen TTS generates natural, conversational narration
 - 🎵 **Background Music:** 4 bundled royalty-free tracks (chill, upbeat, tech, hype) or use your own
 - ⚡ **Fast Cuts:** Slide transitions between scenes, nothing stays static
-- 🧠 **Smart Analysis:** Gemini 3.1 Pro reads the repo page directly and extracts impressive stats, features, and selling points
+- 🧠 **Smart Analysis:** Gemini 3.1 Pro or Qwen-Max reads the repo page directly and extracts impressive stats
 - 🎯 **Adaptive Scenes:** Automatically selects different video styles based on repo maturity (4–6 scenes)
 - 🖥️ **Web UI:** Modern frontend to generate videos right from your browser
+- 🤖 **Dual AI Support:** Choose between **Gemini** (Google) or **Qwen** (Alibaba) for analysis
 
 ---
 
@@ -42,10 +43,17 @@ Here's a viral video generated for [awesome-llm-apps](https://github.com/Shubham
 - **Python 3.10+**
 - **Node.js 18+**
 - **FFmpeg:** `brew install ffmpeg` on macOS or `apt install ffmpeg` on Ubuntu
-- **Gemini API key:** Get your API from [Vertex AI Studio](https://vertexai.google.com) or [Google AI Studio](https://aistudio.google.com). 
+- **Gemini API key:** Get your API from [Vertex AI Studio](https://vertexai.google.com) or [Google AI Studio](https://aistudio.google.com).
 
 ### Installation
 
+**Option 1: Quick Install (Make)**
+```bash
+# Install all dependencies with one command
+make install-all
+```
+
+**Option 2: Manual Install**
 ```bash
 # 1. Clone the repo
 git clone https://github.com/Shubhamsaboo/repotovideo.git
@@ -58,27 +66,50 @@ npm run install:all
 export GEMINI_API_KEY="your-key-here"
 ```
 
-This installs Python dependencies, the video renderer, and the web frontend in one command.
+**Option 3: Docker**
+```bash
+# Copy environment template
+cp .env.example .env
+
+# Edit .env and add your GEMINI_API_KEY
+
+# Build and run with Docker Compose
+docker-compose up -d
+```
 
 ### Generate a Video (CLI)
 
+**Using Gemini (default):**
 ```bash
 python generate.py https://github.com/user/cool-repo
 ```
 
-This will analyze the repo, generate a voiceover, and render a 1080p video to `apps/video/out/viral-<repo-name>.mp4`.
-
-You can customize the output with flags:
-
+**Using Qwen:**
 ```bash
-python generate.py https://github.com/user/repo --music hype --voice Puck
+python generate.py https://github.com/user/cool-repo --provider qwen
+```
+
+**Customize with flags:**
+```bash
+python generate.py https://github.com/user/repo --provider gemini --music hype --voice Puck
+python generate.py https://github.com/user/repo --provider qwen --music chill --voice warm
 ```
 
 **Music moods:** `tech` (default), `hype`, `chill`, `upbeat`
-**Voices:** `Puck` (default, energetic), `Kore` (confident), `Aoede` (warm), `Charon` (deep)
+
+**Voices:**
+- **Gemini:** `Puck` (energetic), `Kore` (confident), `Aoede` (warm), `Charon` (deep)
+- **Qwen:** `energetic`, `warm`, `confident`, `deep`, `friendly`
 
 ### Run the Web UI
 
+**Option 1: Using Make (Recommended)**
+```bash
+# Start both servers with one command
+make dev
+```
+
+**Option 2: Manual**
 ```bash
 # Terminal 1 — Start the API server (from project root)
 cd apps/api
@@ -86,6 +117,11 @@ python3 server.py
 
 # Terminal 2 — Start the web frontend (from project root)
 npm run dev:web
+```
+
+**Option 3: Docker**
+```bash
+docker-compose up -d
 ```
 
 Open [http://localhost:3000](http://localhost:3000), enter your Gemini API key and a GitHub URL, pick your music and voice, and hit Generate. The API runs on port 8000 and the frontend on port 3000.
@@ -128,6 +164,19 @@ All voices use Gemini 2.5 Pro TTS with conversational tone prompting:
 ```
 repotovideo/
 ├── generate.py                  # CLI entry point
+├── Makefile                     # Common commands
+├── docker-compose.yml           # Docker Compose configuration
+├── Dockerfile.api               # API Docker image
+├── Dockerfile.web               # Web Docker image
+├── .env.example                 # Environment variables template
+├── pytest.ini                   # Pytest configuration
+├── .github/
+│   └── workflows/
+│       └── ci.yml               # GitHub Actions CI/CD
+├── tests/
+│   ├── test_analyzer.py         # Analyzer tests
+│   ├── test_tts.py              # TTS tests
+│   └── test_renderer.py         # Renderer tests
 ├── apps/
 │   ├── api/                     # Python FastAPI backend
 │   │   ├── server.py               # API server (port 8000)
@@ -158,11 +207,46 @@ repotovideo/
 
 ## 🛠️ Tech Stack
 
-- **AI:** Gemini 3.1 Pro (analysis) + Gemini 2.5 Pro TTS (voiceover)
+- **AI:** Gemini 3.1 Pro / Qwen-Max (analysis) + Gemini TTS / Edge TTS (voiceover)
 - **Video:** [Remotion](https://remotion.dev) (React → MP4)
 - **Backend:** FastAPI (Python)
 - **Frontend:** Next.js + Framer Motion
 - **Audio:** FFmpeg (WAV → MP3 conversion)
+- **Testing:** pytest + pytest-cov
+- **Deployment:** Docker + Docker Compose
+
+---
+
+## 🧪 Testing
+
+```bash
+# Run all tests
+make test
+
+# Run tests with coverage report
+make test-cov
+
+# Run linter
+make lint
+```
+
+---
+
+## 🐳 Docker
+
+```bash
+# Build images
+make docker-build
+
+# Start containers
+make docker-up
+
+# View logs
+make docker-logs
+
+# Stop containers
+make docker-down
+```
 
 ---
 

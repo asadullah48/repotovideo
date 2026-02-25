@@ -3,11 +3,12 @@
 🎬 RepoToViralVideo — Generate a viral promo video for any GitHub repo
 
 Usage:
-    python generate.py <github-url> [--music chill|upbeat|tech|hype] [--voice Puck|Kore|Aoede|Charon]
+    python generate.py <github-url> [--music chill|upbeat|tech|hype] [--voice Puck|Kore|Aoede|Charon] [--provider gemini|qwen]
 
 Example:
     python generate.py https://github.com/langchain-ai/langchain
     python generate.py https://github.com/user/repo --music hype --voice Kore
+    python generate.py https://github.com/user/repo --provider qwen --voice energetic
 """
 
 import argparse
@@ -22,8 +23,10 @@ from dataclasses import asdict
 # Add pipeline to path
 sys.path.insert(0, str(Path(__file__).parent / "apps" / "api"))
 
-from pipeline.viral_analyzer import analyze_repo_for_viral
-from pipeline.viral_tts import generate_voiceover
+from pipeline.viral_analyzer import analyze_repo_for_viral as gemini_analyze
+from pipeline.viral_tts import generate_voiceover as gemini_tts
+from pipeline.qwen_analyzer import analyze_repo_for_viral as qwen_analyze
+from pipeline.qwen_tts import generate_voiceover as qwen_tts
 from pipeline.viral_renderer import generate_composition, render_video
 
 VIDEO_DIR = Path(__file__).parent / "apps" / "video"
@@ -34,13 +37,21 @@ MUSIC_MAP = {
     "hype": "music/hype.mp3",
 }
 
+# Voice presets for each provider
+GEMINI_VOICES = {"Puck", "Kore", "Aoede", "Charon", "Fenrir"}
+QWEN_VOICES = {"energetic", "warm", "confident", "deep", "friendly"}
 
-def check_prerequisites():
+
+def check_prerequisites(provider: str):
     """Check that required tools and API keys are available."""
     errors = []
 
-    if not os.environ.get("GEMINI_API_KEY"):
-        errors.append("GEMINI_API_KEY not set. Get one at https://aistudio.google.com/apikey")
+    if provider == "gemini":
+        if not os.environ.get("GEMINI_API_KEY"):
+            errors.append("GEMINI_API_KEY not set. Get one at https://aistudio.google.com/apikey")
+    else:  # qwen
+        if not (os.environ.get("DASHSCOPE_API_KEY") or os.environ.get("QWEN_API_KEY")):
+            errors.append("DASHSCOPE_API_KEY or QWEN_API_KEY not set. Get one at https://dashscope.console.aliyun.com/")
 
     # Check ffmpeg
     result = subprocess.run(["ffmpeg", "-version"], capture_output=True)
@@ -64,28 +75,41 @@ async def main():
     parser.add_argument("--music", choices=["chill", "upbeat", "tech", "hype"], default="tech",
                         help="Background music mood (default: tech)")
     parser.add_argument("--voice", default="Puck",
-                        help="Gemini TTS voice (Puck, Kore, Aoede, Charon, Fenrir)")
+                        help="Voice preset (Gemini: Puck, Kore, Aoede, Charon | Qwen: energetic, warm, confident, deep, friendly)")
+    parser.add_argument("--provider", choices=["gemini", "qwen"], default="gemini",
+                        help="AI provider for analysis (default: gemini)")
     parser.add_argument("--music-volume", type=float, default=0.22,
                         help="Background music volume 0.0-1.0 (default: 0.22)")
     parser.add_argument("--output", help="Output filename (default: viral-<repo>.mp4)")
     parser.add_argument("--skip-render", action="store_true", help="Generate composition but skip rendering")
     args = parser.parse_args()
 
-    check_prerequisites()
+    check_prerequisites(args.provider)
 
     # Extract repo name for output
     parts = args.url.rstrip("/").split("/")
     repo_name = parts[-1]
     output_name = args.output or f"viral-{repo_name}.mp4"
 
+    # Map voice if needed
+    voice = args.voice
+    if args.provider == "qwen" and args.voice in GEMINI_VOICES:
+        voice_map = {"Puck": "energetic", "Kore": "confident", "Aoede": "warm", "Charon": "deep", "Fenrir": "deep"}
+        voice = voice_map.get(args.voice, "energetic")
+        print(f"   ℹ️  Mapped voice '{args.voice}' → '{voice}' for Qwen")
+
     print(f"\n🎬 RepoToViralVideo")
     print(f"   Repo: {args.url}")
-    print(f"   Music: {args.music} | Voice: {args.voice}")
+    print(f"   Provider: {args.provider.title()} | Music: {args.music} | Voice: {voice}")
     print()
 
-    # Step 1: AI Analysis (Gemini reads the repo page directly)
-    print("🤖 Step 1/3 — Analyzing repo with Gemini...")
-    analysis = await analyze_repo_for_viral(args.url)
+    # Select analyzer and TTS
+    analyzer = gemini_analyze if args.provider == "gemini" else qwen_analyze
+    tts_func = gemini_tts if args.provider == "gemini" else qwen_tts
+
+    # Step 1: AI Analysis
+    print(f"🤖 Step 1/3 — Analyzing repo with {args.provider.title()}...")
+    analysis = await analyzer(args.url)
     analysis_dict = asdict(analysis)
     print(f"   ⭐ {analysis.stars:,} stars | 🍴 {analysis.forks:,} forks | 📝 {analysis.language}")
     print(f"   Hook: \"{analysis.hook_text}\"")
@@ -97,9 +121,9 @@ async def main():
     analysis_path.write_text(json.dumps(analysis_dict, indent=2))
 
     # Step 2: Generate voiceover
-    print(f"\n🎤 Step 2/3 — Generating voiceover (Gemini TTS — {args.voice})...")
+    print(f"\n🎤 Step 2/3 — Generating voiceover ({args.provider.title()} TTS — {voice})...")
     audio_dir = str(VIDEO_DIR / "public" / "audio_viral")
-    durations = generate_voiceover(analysis.voiceover_scripts, audio_dir, voice=args.voice)
+    durations = tts_func(analysis.voiceover_scripts, audio_dir, voice=voice)
     total_dur = sum(durations.values())
     print(f"   Total duration: {total_dur:.1f}s")
 

@@ -153,6 +153,7 @@ function StepCard({ step, title, desc, color, icon: Icon }: {
 export default function Home() {
   const [repoUrl, setRepoUrl] = useState("");
   const [apiKey, setApiKey] = useState("");
+  const [aiProvider, setAiProvider] = useState<"gemini" | "qwen">("gemini");
   const [music, setMusic] = useState("tech");
   const [voice, setVoice] = useState("Puck");
   const [generating, setGenerating] = useState(false);
@@ -162,6 +163,28 @@ export default function Home() {
   const [videoReady, setVideoReady] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const heroRef = useRef(null);
+
+  // Voice options for each provider
+  const geminiVoices = [
+    { value: "Puck", label: "🎭 Puck (energetic)" },
+    { value: "Kore", label: "🌟 Kore (confident)" },
+    { value: "Aoede", label: "🎵 Aoede (warm)" },
+    { value: "Charon", label: "🗿 Charon (deep)" },
+  ];
+
+  const qwenVoices = [
+    { value: "energetic", label: "⚡ Energetic" },
+    { value: "warm", label: "☀️ Warm" },
+    { value: "confident", label: "💪 Confident" },
+    { value: "deep", label: "🌊 Deep" },
+    { value: "friendly", label: "😊 Friendly" },
+  ];
+
+  // Reset voice when provider changes
+  const handleProviderChange = (provider: "gemini" | "qwen") => {
+    setAiProvider(provider);
+    setVoice(provider === "gemini" ? "Puck" : "energetic");
+  };
 
   const pollStatus = useCallback(async (id: string) => {
     const maxPolls = 300; // 5 min max
@@ -211,7 +234,13 @@ export default function Home() {
       const res = await fetch("/api/generate", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ repoUrl, apiKey, music, voice }),
+        body: JSON.stringify({ 
+          repoUrl, 
+          apiKey, 
+          aiProvider,
+          music, 
+          voice 
+        }),
       });
       const data = await res.json();
 
@@ -458,7 +487,34 @@ export default function Home() {
               </div>
 
               {/* Options row */}
-              <div className="grid grid-cols-2 gap-4 mb-8">
+              <div className="grid grid-cols-3 gap-3 mb-8">
+                <div className="col-span-3">
+                  <label className="flex items-center gap-2 text-sm font-medium text-[var(--text-secondary)] mb-2">
+                    <Sparkles size={14} /> AI Provider
+                  </label>
+                  <div className="flex gap-2">
+                    <button
+                      onClick={() => handleProviderChange("gemini")}
+                      className={`flex-1 px-4 py-3 rounded-xl border text-sm font-medium transition-all ${
+                        aiProvider === "gemini"
+                          ? "bg-gradient-to-r from-[#FF3D5A] to-[#3D8BFF] text-white border-transparent"
+                          : "bg-black/40 border-white/8 text-[var(--text-secondary)] hover:border-white/20"
+                      }`}
+                    >
+                      💎 Gemini
+                    </button>
+                    <button
+                      onClick={() => handleProviderChange("qwen")}
+                      className={`flex-1 px-4 py-3 rounded-xl border text-sm font-medium transition-all ${
+                        aiProvider === "qwen"
+                          ? "bg-gradient-to-r from-[#6366f1] to-[#8b5cf6] text-white border-transparent"
+                          : "bg-black/40 border-white/8 text-[var(--text-secondary)] hover:border-white/20"
+                      }`}
+                    >
+                      🤖 Qwen
+                    </button>
+                  </div>
+                </div>
                 <div>
                   <label className="flex items-center gap-2 text-sm font-medium text-[var(--text-secondary)] mb-2">
                     <Music size={14} /> Music Mood
@@ -470,15 +526,14 @@ export default function Home() {
                     <option value="upbeat">⚡ Upbeat</option>
                   </select>
                 </div>
-                <div>
+                <div className="col-span-2">
                   <label className="flex items-center gap-2 text-sm font-medium text-[var(--text-secondary)] mb-2">
                     <Mic size={14} /> Voice
                   </label>
                   <select value={voice} onChange={e => setVoice(e.target.value)} className="w-full px-4 py-3 rounded-xl bg-black/40 border border-white/8 text-white focus:outline-none focus:border-[#00FFB2]/40 transition-all text-sm appearance-none cursor-pointer">
-                    <option value="Puck">🎭 Puck (energetic)</option>
-                    <option value="Kore">🌟 Kore (confident)</option>
-                    <option value="Aoede">🎵 Aoede (warm)</option>
-                    <option value="Charon">🗿 Charon (deep)</option>
+                    {(aiProvider === "gemini" ? geminiVoices : qwenVoices).map(v => (
+                      <option key={v.value} value={v.value}>{v.label}</option>
+                    ))}
                   </select>
                 </div>
               </div>

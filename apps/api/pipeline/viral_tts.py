@@ -10,6 +10,7 @@ from pathlib import Path
 
 from google import genai
 from google.genai import types
+from loguru import logger
 
 
 VOICE = "Puck"  # Natural, playful, energetic
@@ -25,32 +26,47 @@ TONE_HINTS = {
 }
 
 
+class TTSError(Exception):
+    """Custom exception for TTS-related errors."""
+    pass
+
+
 def generate_voiceover(
     voiceover_scripts: dict[str, str],
     output_dir: str,
     voice: str = VOICE,
 ) -> dict[str, float]:
     """Generate TTS audio for each scene.
-    
+
     Returns: dict of scene_id -> duration in seconds
+    
+    Raises:
+        TTSError: If TTS generation or audio conversion fails
     """
     client = genai.Client(api_key=os.environ.get("GEMINI_API_KEY"))
     out = Path(output_dir)
     out.mkdir(parents=True, exist_ok=True)
-    
+
+    if not voiceover_scripts:
+        raise TTSError("No voiceover scripts provided")
+
     durations = {}
     scene_index = 0
-    
+
     for scene_id, script in voiceover_scripts.items():
+        if not script or not script.strip():
+            logger.warning(f"Empty script for scene '{scene_id}', skipping")
+            continue
+            
         fname = f"scene_{scene_index:02d}.mp3"
         raw_path = f"/tmp/viral_tts_{scene_id}_raw.wav"
         mp3_path = str(out / fname)
-        
+
         tone = TONE_HINTS.get(scene_id, "Say this naturally and engagingly:")
         prompt = f"{tone} {script}"
-        
-        print(f"  🎤 Generating {scene_id} ({fname})...")
-        
+
+        logger.info(f"Generating TTS for scene '{scene_id}' ({fname})...")
+
         try:
             response = client.models.generate_content(
                 model=MODEL,
@@ -67,8 +83,9 @@ def generate_voiceover(
                 ),
             )
         except Exception as e:
-            raise RuntimeError(f"TTS generation failed for scene '{scene_id}': {e}")
-        
+            logger.error(f"TTS API call failed for scene '{scene_id}': {e}")
+            raise TTSError(f"TTS generation failed for scene '{scene_id}': {e}")
+
         # Extract audio data from response
         audio_data = None
         if response.candidates:
@@ -76,16 +93,21 @@ def generate_voiceover(
                 if part.inline_data:
                     audio_data = part.inline_data.data
                     break
-        
+
         if not audio_data:
-            raise RuntimeError(
+            logger.error(f"No audio data returned for scene '{scene_id}'")
+            raise TTSError(
                 f"No audio data returned by TTS for scene '{scene_id}'. "
                 f"Check your Gemini API key and quota."
             )
-        
-        with open(raw_path, "wb") as f:
-            f.write(audio_data)
-        
+
+        try:
+            with open(raw_path, "wb") as f:
+                f.write(audio_data)
+        except IOError as e:
+            logger.error(f"Failed to write audio file for scene '{scene_id}': {e}")
+            raise TTSError(f"Failed to write audio file: {e}")
+
         # Convert to MP3 (check exit code)
         ffmpeg_result = subprocess.run(
             ["ffmpeg", "-y", "-f", "s16le", "-ar", "24000", "-ac", "1",
@@ -93,10 +115,11 @@ def generate_voiceover(
             capture_output=True, text=True,
         )
         if ffmpeg_result.returncode != 0:
-            raise RuntimeError(
+            logger.error(f"FFmpeg conversion failed for scene '{scene_id}': {ffmpeg_result.stderr}")
+            raise TTSError(
                 f"ffmpeg conversion failed for scene '{scene_id}': {ffmpeg_result.stderr}"
             )
-        
+
         # Get duration (with fallback)
         try:
             result = subprocess.run(
@@ -106,20 +129,23 @@ def generate_voiceover(
             )
             dur = float(result.stdout.strip())
         except (ValueError, AttributeError):
-            print(f"    ⚠️  Could not read duration for {scene_id}, using estimate")
+            logger.warning(f"Could not read duration for {scene_id}, using estimate")
             dur = max(len(script.split()) * 0.35, 3.0)  # ~0.35s per word
-        
+
         durations[scene_id] = dur
-        print(f"    ✅ {dur:.2f}s")
-        
+        logger.info(f"  ✅ {scene_id}: {dur:.2f}s")
+
         # Cleanup temp file
         try:
             os.remove(raw_path)
         except OSError:
             pass
-        
+
         scene_index += 1
-    
+
+    if not durations:
+        raise TTSError("No audio files were generated")
+
     return durations
 
 
