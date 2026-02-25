@@ -8,7 +8,7 @@
   <img src="app_demo.png" width="100%" alt="RepoToViralVideo">
 </p>
 
-> ⚡ **Dual AI Support:** Choose between **Gemini 3.1 Pro** (Google) or **Qwen-Max** (Alibaba) for analysis + **Gemini TTS** or **Edge TTS** (free) for voiceover.
+> ⚡ **Triple AI Support:** Choose between **Gemini 3.1 Pro** (Google), **Qwen-Max** (Alibaba), or **Claude 3.5 Sonnet** (Anthropic) for analysis + **Gemini TTS** or **Edge TTS** (free) for voiceover.
 
 No video editing skills needed. Just point it at a repo and get a ready-to-share video.
 
@@ -16,7 +16,7 @@ No video editing skills needed. Just point it at a repo and get a ready-to-share
 
 ## ✨ Features
 
-- 🤖 **Dual AI Providers:** Switch between Gemini (Google) or Qwen (Alibaba) for repo analysis
+- 🤖 **Triple AI Providers:** Switch between Gemini (Google), Qwen (Alibaba), or Claude (Anthropic) for analysis
 - 🔥 **Kinetic Typography:** Words slam in from all directions with spring physics
 - 📊 **Animated Counters:** Star counts and fork counts animate from 0 to final number
 - 🎤 **AI Voiceover:** Natural, conversational narration with tone guidance
@@ -76,6 +76,7 @@ python generate.py https://github.com/langchain-ai/langchain
 |----------|---------|------|
 | **Gemini** | [Google AI Studio](https://aistudio.google.com/apikey) | ~$0.05/video |
 | **Qwen** | [DashScope Console](https://dashscope.console.aliyun.com/) | ~$0.03/video + Free TTS |
+| **Claude** | [Anthropic Console](https://console.anthropic.com/) | ~$0.04/video + Free TTS |
 
 ---
 
@@ -93,6 +94,11 @@ python generate.py https://github.com/user/repo
 python generate.py https://github.com/user/repo --provider qwen
 ```
 
+**Generate with Claude:**
+```bash
+python generate.py https://github.com/user/repo --provider claude
+```
+
 **Customize options:**
 ```bash
 python generate.py https://github.com/user/repo \
@@ -105,10 +111,10 @@ python generate.py https://github.com/user/repo \
 **Available options:**
 | Flag | Values | Default |
 |------|--------|---------|
-| `--provider` | `gemini`, `qwen` | `gemini` |
+| `--provider` | `gemini`, `qwen`, `claude` | `gemini` |
 | `--music` | `tech`, `hype`, `chill`, `upbeat` | `tech` |
 | `--voice` (Gemini) | `Puck`, `Kore`, `Aoede`, `Charon` | `Puck` |
-| `--voice` (Qwen) | `energetic`, `warm`, `confident`, `deep`, `friendly` | `energetic` |
+| `--voice` (Qwen/Claude) | `energetic`, `warm`, `confident`, `deep`, `friendly` | `energetic` |
 | `--music-volume` | `0.0` – `1.0` | `0.22` |
 | `--output` | Custom filename | `viral-<repo>.mp4` |
 | `--skip-render` | Flag only | — |
@@ -148,7 +154,8 @@ Open [http://localhost:3000](http://localhost:3000) and:
 ```
 ┌─────────────────┐     ┌──────────────────┐     ┌─────────────────┐
 │   AI Analysis   │────▶│  Voiceover (TTS) │────▶│  Video Render   │
-│  (Gemini/Qwen)  │     │  (Gemini/Edge)   │     │    (Remotion)   │
+│ (Gemini/Qwen/   │     │ (Gemini/Edge)    │     │   (Remotion)    │
+│    Claude)      │     │                  │     │                 │
 └─────────────────┘     └──────────────────┘     └─────────────────┘
        15-20s                   10-15s                  30-60s
 ```
@@ -200,6 +207,9 @@ Open [http://localhost:3000](http://localhost:3000) and:
 | **deep** | Low-pitched, serious | Advanced tech |
 | **friendly** | Casual, conversational | Open source |
 
+### Claude TTS Voices (Edge TTS)
+*Same as Qwen — uses Edge TTS for free, high-quality voiceover*
+
 ---
 
 ## 📁 Project Structure
@@ -232,6 +242,7 @@ repotovideo/
 │   │       ├── viral_tts.py       # Gemini TTS
 │   │       ├── qwen_analyzer.py   # Qwen analysis
 │   │       ├── qwen_tts.py        # Edge TTS
+│   │       ├── claude_analyzer.py # Claude analysis
 │   │       └── viral_renderer.py  # Video composition
 │   ├── video/                     # Remotion renderer
 │   │   ├── src/
@@ -257,7 +268,7 @@ repotovideo/
 
 | Layer | Technology |
 |-------|------------|
-| **AI Analysis** | Gemini 3.1 Pro / Qwen-Max |
+| **AI Analysis** | Gemini 3.1 Pro / Qwen-Max / Claude 3.5 Sonnet |
 | **AI Voiceover** | Gemini TTS / Edge TTS (free) |
 | **Video Engine** | Remotion 4.0 (React → MP4) |
 | **Backend** | FastAPI (Python 3.11) |
@@ -342,6 +353,7 @@ MIT License — fork it, customize it, make it yours.
 - [Remotion](https://remotion.dev) for the video rendering engine
 - [Google Gemini](https://ai.google.dev) for AI analysis and TTS
 - [Alibaba Qwen](https://www.aliyun.com/product/dashscope) for alternative AI
+- [Anthropic Claude](https://www.anthropic.com/) for advanced reasoning
 - [Edge TTS](https://github.com/rany2/edge-tts) for free voiceover
 - [Framer Motion](https://www.framer.com/motion/) for smooth animations
 

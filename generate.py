@@ -27,6 +27,7 @@ from pipeline.viral_analyzer import analyze_repo_for_viral as gemini_analyze
 from pipeline.viral_tts import generate_voiceover as gemini_tts
 from pipeline.qwen_analyzer import analyze_repo_for_viral as qwen_analyze
 from pipeline.qwen_tts import generate_voiceover as qwen_tts
+from pipeline.claude_analyzer import analyze_repo_for_viral as claude_analyze
 from pipeline.viral_renderer import generate_composition, render_video
 
 VIDEO_DIR = Path(__file__).parent / "apps" / "video"
@@ -49,9 +50,12 @@ def check_prerequisites(provider: str):
     if provider == "gemini":
         if not os.environ.get("GEMINI_API_KEY"):
             errors.append("GEMINI_API_KEY not set. Get one at https://aistudio.google.com/apikey")
-    else:  # qwen
+    elif provider == "qwen":
         if not (os.environ.get("DASHSCOPE_API_KEY") or os.environ.get("QWEN_API_KEY")):
             errors.append("DASHSCOPE_API_KEY or QWEN_API_KEY not set. Get one at https://dashscope.console.aliyun.com/")
+    else:  # claude
+        if not os.environ.get("ANTHROPIC_API_KEY"):
+            errors.append("ANTHROPIC_API_KEY not set. Get one at https://console.anthropic.com/")
 
     # Check ffmpeg
     result = subprocess.run(["ffmpeg", "-version"], capture_output=True)
@@ -76,7 +80,7 @@ async def main():
                         help="Background music mood (default: tech)")
     parser.add_argument("--voice", default="Puck",
                         help="Voice preset (Gemini: Puck, Kore, Aoede, Charon | Qwen: energetic, warm, confident, deep, friendly)")
-    parser.add_argument("--provider", choices=["gemini", "qwen"], default="gemini",
+    parser.add_argument("--provider", choices=["gemini", "qwen", "claude"], default="gemini",
                         help="AI provider for analysis (default: gemini)")
     parser.add_argument("--music-volume", type=float, default=0.22,
                         help="Background music volume 0.0-1.0 (default: 0.22)")
@@ -104,8 +108,15 @@ async def main():
     print()
 
     # Select analyzer and TTS
-    analyzer = gemini_analyze if args.provider == "gemini" else qwen_analyze
-    tts_func = gemini_tts if args.provider == "gemini" else qwen_tts
+    if args.provider == "gemini":
+        analyzer = gemini_analyze
+        tts_func = gemini_tts
+    elif args.provider == "qwen":
+        analyzer = qwen_analyze
+        tts_func = qwen_tts
+    else:  # claude
+        analyzer = claude_analyze
+        tts_func = qwen_tts  # Use Edge TTS for Claude
 
     # Step 1: AI Analysis
     print(f"🤖 Step 1/3 — Analyzing repo with {args.provider.title()}...")

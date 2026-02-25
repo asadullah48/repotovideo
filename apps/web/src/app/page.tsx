@@ -153,7 +153,7 @@ function StepCard({ step, title, desc, color, icon: Icon }: {
 export default function Home() {
   const [repoUrl, setRepoUrl] = useState("");
   const [apiKey, setApiKey] = useState("");
-  const [aiProvider, setAiProvider] = useState<"gemini" | "qwen">("gemini");
+  const [aiProvider, setAiProvider] = useState<"gemini" | "qwen" | "claude">("gemini");
   const [music, setMusic] = useState("tech");
   const [voice, setVoice] = useState("Puck");
   const [generating, setGenerating] = useState(false);
@@ -181,7 +181,7 @@ export default function Home() {
   ];
 
   // Reset voice when provider changes
-  const handleProviderChange = (provider: "gemini" | "qwen") => {
+  const handleProviderChange = (provider: "gemini" | "qwen" | "claude") => {
     setAiProvider(provider);
     setVoice(provider === "gemini" ? "Puck" : "energetic");
   };
@@ -487,15 +487,15 @@ export default function Home() {
               </div>
 
               {/* Options row */}
-              <div className="grid grid-cols-3 gap-3 mb-8">
-                <div className="col-span-3">
+              <div className="grid grid-cols-4 gap-3 mb-8">
+                <div className="col-span-4">
                   <label className="flex items-center gap-2 text-sm font-medium text-[var(--text-secondary)] mb-2">
                     <Sparkles size={14} /> AI Provider
                   </label>
                   <div className="flex gap-2">
                     <button
                       onClick={() => handleProviderChange("gemini")}
-                      className={`flex-1 px-4 py-3 rounded-xl border text-sm font-medium transition-all ${
+                      className={`flex-1 px-3 py-3 rounded-xl border text-sm font-medium transition-all ${
                         aiProvider === "gemini"
                           ? "bg-gradient-to-r from-[#FF3D5A] to-[#3D8BFF] text-white border-transparent"
                           : "bg-black/40 border-white/8 text-[var(--text-secondary)] hover:border-white/20"
@@ -505,13 +505,23 @@ export default function Home() {
                     </button>
                     <button
                       onClick={() => handleProviderChange("qwen")}
-                      className={`flex-1 px-4 py-3 rounded-xl border text-sm font-medium transition-all ${
+                      className={`flex-1 px-3 py-3 rounded-xl border text-sm font-medium transition-all ${
                         aiProvider === "qwen"
                           ? "bg-gradient-to-r from-[#6366f1] to-[#8b5cf6] text-white border-transparent"
                           : "bg-black/40 border-white/8 text-[var(--text-secondary)] hover:border-white/20"
                       }`}
                     >
                       🤖 Qwen
+                    </button>
+                    <button
+                      onClick={() => handleProviderChange("claude")}
+                      className={`flex-1 px-3 py-3 rounded-xl border text-sm font-medium transition-all ${
+                        aiProvider === "claude"
+                          ? "bg-gradient-to-r from-[#d97706] to-[#f59e0b] text-white border-transparent"
+                          : "bg-black/40 border-white/8 text-[var(--text-secondary)] hover:border-white/20"
+                      }`}
+                    >
+                      🟠 Claude
                     </button>
                   </div>
                 </div>

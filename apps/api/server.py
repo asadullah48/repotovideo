@@ -28,6 +28,7 @@ from pipeline.viral_analyzer import analyze_repo_for_viral as gemini_analyze
 from pipeline.viral_tts import generate_voiceover as gemini_tts, TTSError as GeminiTTSError
 from pipeline.qwen_analyzer import analyze_repo_for_viral as qwen_analyze
 from pipeline.qwen_tts import generate_voiceover as qwen_tts, TTSError as QwenTTSError
+from pipeline.claude_analyzer import analyze_repo_for_viral as claude_analyze
 from pipeline.viral_renderer import generate_composition, render_video, VIDEO_DIR, RenderError
 
 # Load environment variables
@@ -108,7 +109,7 @@ GITHUB_URL_RE = re.compile(r"^https?://(www\.)?github\.com/[\w.\-]+/[\w.\-]+/?$"
 class GenerateRequest(BaseModel):
     repo_url: str
     api_key: str | None = None  # Optional if using env var
-    ai_provider: str = "gemini"  # "gemini" or "qwen"
+    ai_provider: str = "gemini"  # "gemini", "qwen", or "claude"
     music: str = "tech"
     voice: str = "Puck"
     music_volume: float = 0.22
@@ -126,16 +127,16 @@ class GenerateRequest(BaseModel):
     @field_validator("ai_provider")
     @classmethod
     def validate_ai_provider(cls, v: str) -> str:
-        if v not in ("gemini", "qwen"):
-            raise ValueError(f"Invalid AI provider: '{v}'. Must be 'gemini' or 'qwen'")
+        if v not in ("gemini", "qwen", "claude"):
+            raise ValueError(f"Invalid AI provider: '{v}'. Must be 'gemini', 'qwen', or 'claude'")
         return v
 
     @field_validator("voice")
     @classmethod
     def validate_voice(cls, v: str) -> str:
-        # Allow both Gemini and Qwen voice presets
+        # Allow voices for all providers
         valid_voices = {"Puck", "Kore", "Aoede", "Charon",  # Gemini
-                        "energetic", "warm", "confident", "deep", "friendly"}  # Qwen
+                        "energetic", "warm", "confident", "deep", "friendly"}  # Qwen/Claude
         if v not in valid_voices:
             raise ValueError(f"Invalid voice: '{v}'. Must be one of {valid_voices}")
         return v
@@ -215,18 +216,24 @@ async def _run_pipeline(job_id: str, req: GenerateRequest):
         if req.api_key:
             if req.ai_provider == "gemini":
                 os.environ["GEMINI_API_KEY"] = req.api_key
-            else:
+            elif req.ai_provider == "qwen":
                 os.environ["DASHSCOPE_API_KEY"] = req.api_key
+            else:  # claude
+                os.environ["ANTHROPIC_API_KEY"] = req.api_key
 
         # Select analyzer and TTS based on provider
         if req.ai_provider == "gemini":
             analyzer = gemini_analyze
             tts_func = gemini_tts
             logger.info(f"Job {job_id}: Using Gemini for analysis and TTS")
-        else:
+        elif req.ai_provider == "qwen":
             analyzer = qwen_analyze
             tts_func = qwen_tts
             logger.info(f"Job {job_id}: Using Qwen for analysis and Edge TTS for voiceover")
+        else:  # claude
+            analyzer = claude_analyze
+            tts_func = qwen_tts  # Use Edge TTS for Claude (free)
+            logger.info(f"Job {job_id}: Using Claude for analysis and Edge TTS for voiceover")
 
         # Step 1: AI Analysis
         jobs[job_id] = {"status": "analyzing", "step": 1, "message": f"Analyzing repo with {req.ai_provider.title()}...", "video_path": None}
@@ -239,10 +246,10 @@ async def _run_pipeline(job_id: str, req: GenerateRequest):
         logger.info(f"Job {job_id}: Step 2/3 - Generating voiceover...")
         audio_dir = str(VIDEO_DIR / "public" / "audio_viral")
         
-        # Map voice preset for Qwen
+        # Map voice preset for non-Gemini providers
         voice = req.voice
-        if req.ai_provider == "qwen" and req.voice in {"Puck", "Kore", "Aoede", "Charon"}:
-            # Map Gemini voices to Qwen equivalents
+        if req.ai_provider != "gemini" and req.voice in {"Puck", "Kore", "Aoede", "Charon"}:
+            # Map Gemini voices to Edge TTS equivalents
             voice_map = {"Puck": "energetic", "Kore": "confident", "Aoede": "warm", "Charon": "deep"}
             voice = voice_map.get(req.voice, "energetic")
         
